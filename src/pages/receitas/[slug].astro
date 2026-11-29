@@ -1,6 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import CookMode from '../../components/CookMode.astro';
 import { getCollection } from 'astro:content';
+import { formatPorcoes } from '../../utils/receitas';
 
 export async function getStaticPaths() {
   const receitas = await getCollection('receitas');
@@ -15,7 +17,7 @@ const { receita } = Astro.props;
 const { Content } = await receita.render();
 const { title, categoria, dificuldade, tempoPreparo, porcoes, imagemCapa, ingredientes } =
   receita.data;
-const imageSrc = `${base}${imagemCapa.replace(/^\/+/, '')}`;
+const imageSrc = imagemCapa ? `${base}${imagemCapa.replace(/^\/+/, '')}` : null;
 ---
 
 <Layout title={`${title} | Igor Baio Soares`}>
@@ -25,21 +27,23 @@ const imageSrc = `${base}${imagemCapa.replace(/^\/+/, '')}`;
   <div class="recipe-meta" style="font-size: 0.85rem; margin-bottom: 1.5rem;">
     <span>{tempoPreparo} min</span>
     <span>&middot;</span>
-    <span>{porcoes} porções</span>
+    <span>{formatPorcoes(porcoes)}</span>
     <span>&middot;</span>
     <span>{dificuldade}</span>
   </div>
 
-  <img src={imageSrc} alt={title} class="recipe-hero" />
+  {imageSrc && <img src={imageSrc} alt={title} class="recipe-hero" />}
 
-  <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2.5rem;">
+  <CookMode title={title} ingredientes={ingredientes} />
+
+  <div class="recipe-layout">
     <aside>
       <h2 style="font-size: 1.1rem;">Ingredientes</h2>
       <ul style="padding-left: 1.1rem; color: var(--ink-soft);">
         {ingredientes.map((ing: string) => <li>{ing}</li>)}
       </ul>
     </aside>
-    <article class="recipe-content">
+    <article class="recipe-content" data-recipe-content>
       <Content />
     </article>
   </div>

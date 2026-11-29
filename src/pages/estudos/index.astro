@@ -1,0 +1,35 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+
+const base = import.meta.env.BASE_URL ?? '/';
+const estudos = (await getCollection('estudos')).sort(
+  (a, b) => b.data.data.valueOf() - a.data.data.valueOf()
+);
+---
+
+<Layout
+  title="Estudos | Igor Baio Soares"
+  description="Cardápios de treino, listas de compras e cronogramas da formação em Gastronomia."
+>
+  <p class="eyebrow">formação em gastronomia</p>
+  <h1>Estudos</h1>
+  <p style="max-width: 60ch; color: var(--ink-soft);">
+    Cardápios de treino para praticar as técnicas da faculdade, com lista de
+    compras, cronograma e as receitas de cada prato.
+  </p>
+
+  <div class="study-list">
+    {estudos.map((e) => (
+      <a href={`${base}estudos/${e.slug}/`} class="study-item">
+        <p class="eyebrow">
+          {e.data.data.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
+          {e.data.tempoTotal && <> &middot; {e.data.tempoTotal}</>}
+          &middot; {e.data.receitas.length} receitas
+        </p>
+        <h2>{e.data.title}</h2>
+        <p>{e.data.descricao}</p>
+      </a>
+    ))}
+  </div>
+</Layout>

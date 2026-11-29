@@ -5,18 +5,24 @@ interface Props {
   categoria: string;
   dificuldade: string;
   tempoPreparo: number;
-  imagemCapa: string;
+  imagemCapa?: string;
 }
 
 const base = import.meta.env.BASE_URL ?? '/';
 const { slug, title, categoria, dificuldade, tempoPreparo, imagemCapa } = Astro.props;
-const imageSrc = `${base}${imagemCapa.replace(/^\/+/, '')}`;
+const imageSrc = imagemCapa ? `${base}${imagemCapa.replace(/^\/+/, '')}` : null;
 ---
 
 <a href={`${base}receitas/${slug}/`} class="recipe-card-link">
   <article class="recipe-card">
     <span class="tag">{categoria}</span>
-    <img src={imageSrc} alt={title} />
+    {imageSrc ? (
+      <img src={imageSrc} alt={title} />
+    ) : (
+      <div class="recipe-card-placeholder" aria-hidden="true">
+        <span>{title.charAt(0)}</span>
+      </div>
+    )}
     <h3>{title}</h3>
     <div class="recipe-meta">
       <span>{tempoPreparo} min</span>

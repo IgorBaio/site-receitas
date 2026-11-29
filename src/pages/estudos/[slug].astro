@@ -1,0 +1,52 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import RecipeCard from '../../components/RecipeCard.astro';
+import { getCollection, getEntry } from 'astro:content';
+
+export async function getStaticPaths() {
+  const estudos = await getCollection('estudos');
+  return estudos.map((e) => ({
+    params: { slug: e.slug },
+    props: { estudo: e },
+  }));
+}
+
+const base = import.meta.env.BASE_URL ?? '/';
+const { estudo } = Astro.props;
+const { Content } = await estudo.render();
+const { title, descricao, tempoTotal } = estudo.data;
+
+const receitas = await Promise.all(
+  estudo.data.receitas.map(async (slug) => {
+    const r = await getEntry('receitas', slug);
+    if (!r) throw new Error(`Estudo "${estudo.slug}": receita "${slug}" não encontrada`);
+    return r;
+  })
+);
+---
+
+<Layout title={`${title} | Estudos | Igor Baio Soares`} description={descricao}>
+  <p class="eyebrow"><a href={`${base}estudos/`}>estudos</a>{tempoTotal && <> &middot; {tempoTotal}</>}</p>
+  <h1>{title}</h1>
+  <p style="max-width: 65ch; color: var(--ink-soft);">{descricao}</p>
+
+  <section>
+    <p class="eyebrow" style="margin-top: 2rem;">cardápio</p>
+    <div class="grid" style="padding-top: 1rem;">
+      {receitas.map((r) => (
+        <RecipeCard
+          slug={r.slug}
+          title={r.data.title}
+          categoria={r.data.categoria}
+          dificuldade={r.data.dificuldade}
+          tempoPreparo={r.data.tempoPreparo}
+          imagemCapa={r.data.imagemCapa}
+        />
+      ))}
+    </div>
+  </section>
+
+  <article class="recipe-content study-content">
+    <Content />
+  </article>
+</Layout>
