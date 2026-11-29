@@ -1,0 +1,188 @@
+---
+import type { Forma } from '../data/cortes';
+
+interface Props {
+  forma: Forma;
+  label: string;
+}
+
+const { forma, label } = Astro.props;
+const W = 160;
+const H = 110;
+const PAD = 12;
+
+// Prisma isométrico: x = comprimento, z = largura, y = altura
+let box: { top: string; front: string; side: string } | null = null;
+if (forma.tipo === 'caixa') {
+  const { c, l, a } = forma;
+  const cos = Math.cos(Math.PI / 6);
+  const sin = 0.5;
+  const p = (x: number, y: number, z: number) => [(x - z) * cos, (x + z) * sin - y];
+  const pts = {
+    top: [p(0, a, 0), p(c, a, 0), p(c, a, l), p(0, a, l)],
+    front: [p(0, 0, l), p(c, 0, l), p(c, a, l), p(0, a, l)],
+    side: [p(c, 0, 0), p(c, 0, l), p(c, a, l), p(c, a, 0)],
+  };
+  const all = [...pts.top, ...pts.front, ...pts.side];
+  const xs = all.map((q) => q[0]);
+  const ys = all.map((q) => q[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const s = Math.min((W - PAD * 2) / (maxX - minX), (H - PAD * 2) / (maxY - minY));
+  const ox = (W - (maxX - minX) * s) / 2 - minX * s;
+  const oy = (H - (maxY - minY) * s) / 2 - minY * s;
+  const path = (face: number[][]) =>
+    face.map(([x, y], i) => `${i ? 'L' : 'M'}${(x * s + ox).toFixed(1)},${(y * s + oy).toFixed(1)}`).join(' ') + ' Z';
+  box = { top: path(pts.top), front: path(pts.front), side: path(pts.side) };
+}
+---
+
+<svg class="cut-shape" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+  {box && (
+    <g stroke-linejoin="round">
+      <path d={box.top} class="f-light" />
+      <path d={box.front} class="f-mid" />
+      <path d={box.side} class="f-dark" />
+    </g>
+  )}
+
+  {forma.tipo === 'lamina' && (
+    <g>
+      {[0, 1, 2, 3].map((i) => (
+        <path
+          d={`M${22 + i * 22},${50 + i * 4} l44,-14 l16,12 l-44,14 Z M${22 + i * 22},${50 + i * 4} l16,12 l0,4 l-16,-12 Z`}
+          class={i % 2 ? 'f-mid' : 'f-light'}
+        />
+      ))}
+    </g>
+  )}
+
+  {forma.tipo === 'rodela' && (
+    <g>
+      {[0, 1, 2].map((i) => (
+        <g transform={`translate(${45 + i * 32}, ${58 - i * 4})`}>
+          <ellipse cx="0" cy="4" rx="14" ry="26" class="f-dark" />
+          <ellipse cx="-3" cy="0" rx="14" ry="26" class="f-light" />
+          <ellipse cx="-3" cy="0" rx="5" ry="9" class="f-mid" />
+        </g>
+      ))}
+    </g>
+  )}
+
+  {forma.tipo === 'biais' && (
+    <g>
+      {[0, 1, 2].map((i) => (
+        <g transform={`translate(${42 + i * 36}, ${56 - i * 3}) rotate(-35)`}>
+          <ellipse cx="2" cy="4" rx="13" ry="30" class="f-dark" />
+          <ellipse cx="0" cy="0" rx="13" ry="30" class="f-light" />
+        </g>
+      ))}
+    </g>
+  )}
+
+  {forma.tipo === 'losango' && (
+    <g>
+      {[0, 1, 2].map((i) => (
+        <g transform={`translate(${40 + i * 38}, ${55 + (i % 2 ? -10 : 6)})`}>
+          <path d="M0,-22 L16,0 L0,22 L-16,0 Z" transform="translate(2,3)" class="f-dark" />
+          <path d="M0,-22 L16,0 L0,22 L-16,0 Z" class="f-light" />
+        </g>
+      ))}
+    </g>
+  )}
+
+  {forma.tipo === 'fitas' && (
+    <g fill="none" stroke-linecap="round">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <path
+          d={`M${20 + i * 4},${24 + i * 12} C${55},${8 + i * 14} ${95},${44 + i * 8} ${140 - i * 3},${22 + i * 13}`}
+          class="s-leaf"
+        />
+      ))}
+    </g>
+  )}
+
+  {forma.tipo === 'picado' && (
+    <g>
+      {Array.from({ length: 22 }, (_, i) => {
+        const x = 34 + ((i * 0.618) % 1) * 92;
+        const y = 26 + ((i * 0.382 + (i % 3) * 0.29) % 1) * 56;
+        const w = 4 + (i % 4) * 1.6;
+        const h = 3 + ((i + 2) % 3) * 1.5;
+        return <path d={`M${x},${y} l${w},${-h * 0.3} l${w * 0.3},${h} l${-w * 1.1},${h * 0.5} Z`} class={i % 3 ? 'f-light' : 'f-mid'} />;
+      })}
+    </g>
+  )}
+
+  {forma.tipo === 'cubinhos' && (
+    <g>
+      {Array.from({ length: 24 }, (_, i) => {
+        const col = i % 6, row = Math.floor(i / 6);
+        const x = 38 + col * 15 + (row % 2) * 6 + ((i * 7) % 3);
+        const y = 30 + row * 14 + ((i * 5) % 3);
+        return <rect x={x} y={y} width="7" height="7" class={i % 4 ? 'f-light' : 'f-mid'} />;
+      })}
+    </g>
+  )}
+
+  {forma.tipo === 'quadradinhos' && (
+    <g>
+      {[[30, 40], [62, 30], [96, 42], [46, 66], [82, 64], [114, 70]].map(([x, y], i) => (
+        <g transform={`translate(${x}, ${y})`}>
+          <path d="M0,8 l14,-8 l14,8 l-14,8 Z" transform="translate(0,3)" class="f-dark" />
+          <path d="M0,8 l14,-8 l14,8 l-14,8 Z" class={i % 2 ? 'f-mid' : 'f-light'} />
+        </g>
+      ))}
+    </g>
+  )}
+
+  {forma.tipo === 'concasse' && (
+    <g>
+      {Array.from({ length: 12 }, (_, i) => {
+        const x = 32 + (i % 4) * 26 + (i > 3 && i < 8 ? 10 : 0);
+        const y = 26 + Math.floor(i / 4) * 22;
+        return <rect x={x} y={y} width="16" height="15" rx="2" transform={`rotate(${(i * 23) % 30 - 15} ${x + 8} ${y + 7})`} class="f-tomato" />;
+      })}
+    </g>
+  )}
+
+  {forma.tipo === 'tourne' && (
+    <g>
+      <path d="M36,40 C56,18 104,18 124,40 L124,70 C104,92 56,92 36,70 Z" class="f-light" />
+      <path d="M36,48 C58,34 102,34 124,48 M36,62 C58,76 102,76 124,62" fill="none" class="s-line" />
+      <path d="M36,40 C56,18 104,18 124,40 C104,30 56,30 36,40 Z" class="f-mid" />
+      <path d="M36,70 C56,92 104,92 124,70 C104,82 56,82 36,70 Z" class="f-dark" />
+      <ellipse cx="36" cy="55" rx="5" ry="15" class="f-mid" />
+    </g>
+  )}
+
+  {forma.tipo === 'bolinha' && (
+    <g>
+      {[[52, 62, 20], [96, 50, 22], [120, 78, 14]].map(([x, y, r]) => (
+        <g>
+          <circle cx={x} cy={y} r={r} class="f-light" />
+          <circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.28} class="f-shine" />
+        </g>
+      ))}
+    </g>
+  )}
+</svg>
+
+<style>
+  .cut-shape {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 160 / 110;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .cut-shape :global(*) { stroke: var(--ink); stroke-width: 1.2; }
+  .cut-shape .f-light { fill: #f3dcb8; }
+  .cut-shape .f-mid { fill: #e4b47e; }
+  .cut-shape .f-dark { fill: #c98a52; }
+  .cut-shape .f-tomato { fill: #d8573f; }
+  .cut-shape .f-shine { fill: #fff8ec; stroke: none; }
+  .cut-shape .s-leaf { stroke: var(--olive); stroke-width: 2.4; }
+  .cut-shape .s-line { stroke-width: 1; }
+</style>

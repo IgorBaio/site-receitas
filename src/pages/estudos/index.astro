@@ -19,7 +19,20 @@ const estudos = (await getCollection('estudos')).sort(
     compras, cronograma e as receitas de cada prato.
   </p>
 
-  <div class="study-list">
+  <p class="eyebrow" style="margin-top: 2rem;">guias de técnica</p>
+  <div class="study-list" style="padding-top: 0.5rem; padding-bottom: 0.5rem;">
+    <a href={`${base}estudos/cortes/`} class="study-item">
+      <p class="eyebrow">técnica de faca &middot; 20 cortes</p>
+      <h2>Tipos de cortes</h2>
+      <p>
+        Brunoise, julienne, chiffonade, ciseler, mirepoix, tourné e outros: medidas, como
+        fazer, quando usar e exemplos, com links para as receitas do site.
+      </p>
+    </a>
+  </div>
+
+  <p class="eyebrow" style="margin-top: 1.5rem;">cardápios de treino</p>
+  <div class="study-list" style="padding-top: 0.5rem;">
     {estudos.map((e) => (
       <a href={`${base}estudos/${e.slug}/`} class="study-item">
         <p class="eyebrow">

@@ -1,0 +1,231 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import CutShape from '../../components/CutShape.astro';
+import { grupos, dicas } from '../../data/cortes';
+
+const base = import.meta.env.BASE_URL ?? '/';
+const total = grupos.reduce((n, g) => n + g.cortes.length, 0);
+
+// comparação em escala dos cubos (1 mm = 4 px)
+const escala = [
+  { nome: 'brunoise', mm: 3 },
+  { nome: 'macédoine', mm: 5 },
+  { nome: 'parmentier', mm: 12 },
+  { nome: 'carré', mm: 20 },
+];
+const PX = 4;
+const SLOT = 96; // largura mínima de cada item, pra os nomes não encostarem
+const escalaBase = 20 + Math.max(...escala.map((e) => e.mm)) * PX; // linha de apoio dos quadrados
+let cursor = 0;
+const escalaItens = escala.map((e) => {
+  const s = e.mm * PX;
+  const w = Math.max(SLOT, s + 24);
+  const item = { ...e, s, x: cursor + (w - s) / 2, y: escalaBase - s, cx: cursor + w / 2 };
+  cursor += w;
+  return item;
+});
+const escalaW = cursor;
+const escalaH = escalaBase + 28;
+---
+
+<Layout
+  title="Tipos de cortes | Estudos | Igor Baio Soares"
+  description="Guia dos cortes clássicos da cozinha: medidas, como fazer, quando usar e exemplos."
+>
+  <p class="eyebrow"><a href={`${base}estudos/`}>estudos</a> &middot; técnica de faca</p>
+  <h1>Tipos de cortes</h1>
+  <p style="max-width: 65ch; color: var(--ink-soft);">
+    Os {total} cortes clássicos que mais aparecem nas receitas e nas provas, com medidas de
+    referência, como fazer, quando usar e exemplos. Onde o corte aparece numa receita do site,
+    tem o link.
+  </p>
+
+  <nav class="cuts-index" aria-label="Grupos de cortes">
+    {grupos.map((g) => <a href={`#${g.id}`}>{g.titulo}</a>)}
+    <a href="#tabela">Tabela de medidas</a>
+  </nav>
+
+  <aside class="cuts-tips">
+    <p class="eyebrow">antes de cortar</p>
+    <ul>
+      {dicas.map((d) => <li>{d}</li>)}
+    </ul>
+  </aside>
+
+  {grupos.map((g) => (
+    <section class="cuts-group" id={g.id}>
+      <h2>{g.titulo}</h2>
+      <p class="cuts-group-intro">{g.intro}</p>
+
+      {g.id === 'cubos' && (
+        <figure class="cuts-scale">
+          <svg viewBox={`0 0 ${escalaW} ${escalaH}`} role="img" aria-label="Comparação em escala: brunoise 3 mm, macédoine 5 mm, parmentier 12 mm, carré 20 mm">
+            {escalaItens.map((e) => (
+              <g>
+                <rect x={e.x} y={e.y} width={e.s} height={e.s} class="sq" />
+                <text x={e.cx} y={escalaBase + 18} text-anchor="middle">{e.nome}</text>
+                <text x={e.cx} y={e.y - 6} text-anchor="middle" class="mm">{e.mm} mm</text>
+              </g>
+            ))}
+          </svg>
+          <figcaption>Os quatro cubos na mesma escala.</figcaption>
+        </figure>
+      )}
+
+      <div class="cuts-grid">
+        {g.cortes.map((c) => (
+          <article class="cut-card" id={c.id}>
+            <CutShape forma={c.forma} label={`Desenho do corte ${c.nome}`} />
+            <div class="cut-body">
+              <h3>{c.nome}</h3>
+              {c.pronuncia && <p class="cut-say">fala-se “{c.pronuncia}”</p>}
+              <p class="cut-size">{c.medida}</p>
+              <p>{c.descricao}</p>
+              <dl>
+                <dt>Como fazer</dt>
+                <dd>{c.comoFazer}</dd>
+                <dt>Quando usar</dt>
+                <dd>{c.usos}</dd>
+                <dt>Exemplos</dt>
+                <dd>
+                  <ul>
+                    {c.exemplos.map((e) => <li>{e}</li>)}
+                  </ul>
+                </dd>
+                {c.receitas && c.receitas.length > 0 && (
+                  <>
+                    <dt>No site</dt>
+                    <dd>
+                      <ul class="cut-recipes">
+                        {c.receitas.map((r) => (
+                          <li>
+                            <a href={`${base}receitas/${r.slug}/`}>{r.titulo}</a>
+                            <span> ({r.onde})</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <section class="cuts-group recipe-content" id="tabela">
+    <h2>Tabela de medidas</h2>
+    <p class="cuts-group-intro">Pra revisar antes da prova.</p>
+    <div class="cuts-table-wrap">
+      <table>
+        <thead>
+          <tr><th>Corte</th><th>Medida</th><th>Uso típico</th></tr>
+        </thead>
+        <tbody>
+          {grupos.flatMap((g) =>
+            g.cortes.map((c) => (
+              <tr>
+                <td><a href={`#${c.id}`}>{c.nome}</a></td>
+                <td>{c.medida}</td>
+                <td>{c.usos}</td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .cuts-index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.5rem 0;
+  }
+  .cuts-index a {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--ink);
+    padding: 0.4rem 0.75rem;
+    background: var(--surface);
+  }
+  .cuts-index a:hover { background: var(--ink); color: var(--surface); }
+
+  .cuts-tips {
+    background: var(--surface);
+    border-left: 4px solid var(--olive);
+    padding: 1rem 1.3rem;
+    max-width: 800px;
+  }
+  .cuts-tips .eyebrow { margin: 0 0 0.4rem; color: var(--olive); }
+  .cuts-tips ul { margin: 0; padding-left: 1.1rem; color: var(--ink-soft); }
+  .cuts-tips li + li { margin-top: 0.3rem; }
+
+  .cuts-group {
+    padding-top: 2rem;
+    margin-top: 2rem;
+    border-top: 2px solid var(--ink);
+    scroll-margin-top: 1rem;
+  }
+  .cuts-group-intro { max-width: 70ch; color: var(--ink-soft); }
+
+  .cuts-scale { margin: 1.5rem 0 0.5rem; max-width: 520px; }
+  .cuts-scale svg { width: 100%; height: auto; display: block; }
+  .cuts-scale .sq { fill: #e4b47e; stroke: var(--ink); stroke-width: 1; }
+  .cuts-scale text { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-soft); }
+  .cuts-scale text.mm { fill: var(--accent); }
+  .cuts-scale figcaption { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.3rem; }
+
+  .cuts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.6rem;
+    padding: 1.5rem 0;
+  }
+
+  .cut-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    scroll-margin-top: 1rem;
+  }
+  .cut-card :global(.cut-shape) { border: 0; border-bottom: 1px solid var(--line); }
+  .cut-body { padding: 1.1rem 1.2rem 1.3rem; }
+  .cut-body h3 { font-size: 1.35rem; margin: 0; }
+  .cut-say { font-style: italic; color: var(--ink-soft); font-size: 0.85rem; margin: 0.1rem 0 0; }
+  .cut-size {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--accent);
+    margin: 0.5rem 0 0.7rem;
+  }
+  .cut-body > p:not(.cut-say):not(.cut-size) { margin: 0 0 0.8rem; }
+  .cut-body dl { margin: 0; font-size: 0.92rem; }
+  .cut-body dt {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--olive);
+    margin-top: 0.75rem;
+  }
+  .cut-body dd { margin: 0.15rem 0 0; color: var(--ink-soft); }
+  .cut-body dd ul { margin: 0; padding-left: 1.1rem; }
+  .cut-recipes a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .cut-recipes a:hover { color: var(--olive); }
+
+  .cuts-table-wrap { overflow-x: auto; }
+  .cuts-table-wrap td:first-child a { color: var(--accent); text-decoration: none; }
+  .cuts-table-wrap td:nth-child(2) { font-family: var(--font-mono); font-size: 0.8rem; white-space: normal; }
+</style>
