@@ -1,52 +1,73 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import RecipeCard from '../../components/RecipeCard.astro';
+import StudyNote from '../../components/StudyNote.astro';
 import { getCollection, getEntry } from 'astro:content';
 
+// A rota serve duas coleções: cardápios de treino (estudos) e apostilas (materiais).
 export async function getStaticPaths() {
   const estudos = await getCollection('estudos');
-  return estudos.map((e) => ({
-    params: { slug: e.slug },
-    props: { estudo: e },
-  }));
+  const materiais = await getCollection('materiais');
+  const vistos = new Set<string>();
+  const checar = (slug: string) => {
+    if (vistos.has(slug) || slug === 'cortes') {
+      throw new Error(`Slug duplicado em /estudos/: "${slug}"`);
+    }
+    vistos.add(slug);
+  };
+  return [
+    ...estudos.map((e) => {
+      checar(e.slug);
+      return { params: { slug: e.slug }, props: { estudo: e, material: undefined } };
+    }),
+    ...materiais.map((m) => {
+      checar(m.slug);
+      return { params: { slug: m.slug }, props: { estudo: undefined, material: m } };
+    }),
+  ];
 }
 
 const base = import.meta.env.BASE_URL ?? '/';
-const { estudo } = Astro.props;
-const { Content } = await estudo.render();
-const { title, descricao, tempoTotal } = estudo.data;
+const { estudo, material } = Astro.props;
 
-const receitas = await Promise.all(
-  estudo.data.receitas.map(async (slug) => {
-    const r = await getEntry('receitas', slug);
-    if (!r) throw new Error(`Estudo "${estudo.slug}": receita "${slug}" não encontrada`);
-    return r;
-  })
-);
+const receitas = estudo
+  ? await Promise.all(
+      estudo.data.receitas.map(async (slug) => {
+        const r = await getEntry('receitas', slug);
+        if (!r) throw new Error(`Estudo "${estudo.slug}": receita "${slug}" não encontrada`);
+        return r;
+      })
+    )
+  : [];
+const Content = estudo ? (await estudo.render()).Content : undefined;
 ---
 
-<Layout title={`${title} | Estudos | Igor Baio Soares`} description={descricao}>
-  <p class="eyebrow"><a href={`${base}estudos/`}>estudos</a>{tempoTotal && <> &middot; {tempoTotal}</>}</p>
-  <h1>{title}</h1>
-  <p style="max-width: 65ch; color: var(--ink-soft);">{descricao}</p>
+{material ? (
+  <StudyNote material={material} />
+) : estudo && Content && (
+  <Layout title={`${estudo.data.title} | Estudos | Igor Baio Soares`} description={estudo.data.descricao}>
+    <p class="eyebrow"><a href={`${base}estudos/`}>estudos</a>{estudo.data.tempoTotal && <> &middot; {estudo.data.tempoTotal}</>}</p>
+    <h1>{estudo.data.title}</h1>
+    <p style="max-width: 65ch; color: var(--ink-soft);">{estudo.data.descricao}</p>
 
-  <section>
-    <p class="eyebrow" style="margin-top: 2rem;">cardápio</p>
-    <div class="grid" style="padding-top: 1rem;">
-      {receitas.map((r) => (
-        <RecipeCard
-          slug={r.slug}
-          title={r.data.title}
-          categoria={r.data.categoria}
-          dificuldade={r.data.dificuldade}
-          tempoPreparo={r.data.tempoPreparo}
-          imagemCapa={r.data.imagemCapa}
-        />
-      ))}
-    </div>
-  </section>
+    <section>
+      <p class="eyebrow" style="margin-top: 2rem;">cardápio</p>
+      <div class="grid" style="padding-top: 1rem;">
+        {receitas.map((r) => (
+          <RecipeCard
+            slug={r.slug}
+            title={r.data.title}
+            categoria={r.data.categoria}
+            dificuldade={r.data.dificuldade}
+            tempoPreparo={r.data.tempoPreparo}
+            imagemCapa={r.data.imagemCapa}
+          />
+        ))}
+      </div>
+    </section>
 
-  <article class="recipe-content study-content">
-    <Content />
-  </article>
-</Layout>
+    <article class="recipe-content study-content">
+      <Content />
+    </article>
+  </Layout>
+)}

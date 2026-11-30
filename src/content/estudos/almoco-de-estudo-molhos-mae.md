@@ -52,13 +52,13 @@ receitas:
 
 | Horário | O que fazer | Tema da prova |
 | --- | --- | --- |
-| 0:00 | Começar o [fundo claro](/receitas/fundo-claro-de-frango/) (ossos em água fria) | Fundos |
-| 0:10 | Cortar mirepoix, cebola em ciseler; montar o bouquet garni | Cortes, guarnições |
-| 0:20 | Clarificar a manteiga; fazer o concassê | Hollandaise, cortes |
-| 1:00 | Juntar mirepoix e bouquet garni no fundo | Fundos, guarnições |
-| 1:40 | Coar o fundo; [frango](/receitas/frango-com-veloute-e-concasse/) no forno | Fundos |
-| 1:45 | Roux blond e velouté | Roux, molhos mãe |
-| 2:00 | [Risoto](/receitas/risoto-de-parmesao/) (as quatro etapas) | Risoto, amido |
-| 2:20 | Hollandaise e [ovos poché](/receitas/ovos-benedict/); montar os pratos | Emulsões, ovos |
+| 0:00 | Começar o [fundo claro](/receitas/fundo-claro-de-frango/) (ossos em água fria) | [Fundos](/estudos/fundos-de-cozimento/) |
+| 0:10 | Cortar mirepoix, cebola em ciseler; montar o bouquet garni | [Cortes](/estudos/cortes/), [guarnições](/estudos/fundos-de-cozimento/#guarnições-aromáticas-e-mirepoix) |
+| 0:20 | Clarificar a manteiga; fazer o concassê | [Hollandaise](/estudos/emulsoes/#hollandaise-quente), [cortes](/estudos/cortes/#concasse) |
+| 1:00 | Juntar mirepoix e bouquet garni no fundo | [Fundos](/estudos/fundos-de-cozimento/), [guarnições](/estudos/fundos-de-cozimento/#guarnições-aromáticas-e-mirepoix) |
+| 1:40 | Coar o fundo; [frango](/receitas/frango-com-veloute-e-concasse/) no forno | [Fundos](/estudos/fundos-de-cozimento/) |
+| 1:45 | Roux blond e velouté | [Roux](/estudos/metodos-de-liga/#roux), molhos mãe |
+| 2:00 | [Risoto](/receitas/risoto-de-parmesao/) (as quatro etapas) | Risoto, [amido](/estudos/amido/) |
+| 2:20 | Hollandaise e [ovos poché](/receitas/ovos-benedict/); montar os pratos | [Emulsões](/estudos/emulsoes/), ovos |
 
 > **Dica de estudo:** em cada etapa, fale em voz alta o porquê (por que água fria, por que roux com líquido quente, por que manteiga gelada na mantecatura).

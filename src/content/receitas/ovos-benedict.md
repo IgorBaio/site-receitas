@@ -22,7 +22,7 @@ destaque: false
 
 ## Sobre o hollandaise
 
-O hollandaise é um molho mãe e uma emulsão: a gema segura a manteiga em gotinhas dentro do líquido. É uma emulsão instável, então tudo depende da temperatura. Muito quente, a gema cozinha; muito frio, a manteiga separa. Por isso vai em banho-maria.
+O hollandaise é um molho mãe e uma emulsão: a gema segura a manteiga em gotinhas dentro do líquido. É uma emulsão estável, porque a gema segura a manteiga, mas é sensível à temperatura: muito quente, a gema cozinha; muito frio, a manteiga separa. Por isso vai em banho-maria.
 
 ## Modo de preparo
 

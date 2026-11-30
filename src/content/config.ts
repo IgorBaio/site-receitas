@@ -36,4 +36,19 @@ const estudos = defineCollection({
   }),
 });
 
-export const collections = { receitas, estudos };
+// Apostilas de aula (resumo, tabelas, o que cai na prova, perguntas de revisão).
+// Servidas em /estudos/<slug>/, junto com os cardápios de treino.
+const materiais = defineCollection({
+  type: 'content',
+  schema: z.object({
+    title: z.string(),
+    descricao: z.string(),
+    tema: z.string(),
+    fonte: z.string(),
+    paginas: z.string().optional(),
+    ordem: z.number().default(99),
+    categoria: z.string().optional(),
+  }),
+});
+
+export const collections = { receitas, estudos, materiais };

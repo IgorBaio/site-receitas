@@ -1,0 +1,231 @@
+---
+// Página de uma apostila de aula (coleção "materiais").
+import Layout from '../layouts/Layout.astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+interface Props {
+  material: CollectionEntry<'materiais'>;
+}
+
+const base = import.meta.env.BASE_URL ?? '/';
+const { material } = Astro.props;
+const { title, descricao, tema, fonte, paginas } = material.data;
+const { Content, headings } = await material.render();
+const secoes = headings.filter((h) => h.depth === 2);
+
+const todos = (await getCollection('materiais')).sort(
+  (a, b) => a.data.ordem - b.data.ordem || a.data.title.localeCompare(b.data.title, 'pt-BR')
+);
+const i = todos.findIndex((m) => m.slug === material.slug);
+const anterior = i > 0 ? todos[i - 1] : undefined;
+const proximo = i < todos.length - 1 ? todos[i + 1] : undefined;
+---
+
+<Layout title={`${title} | Estudos | Igor Baio Soares`} description={descricao}>
+  <p class="eyebrow"><a href={`${base}estudos/`}>estudos</a> &middot; {tema}</p>
+  <h1>{title}</h1>
+  <p class="note-lede">{descricao}</p>
+  <p class="note-source">
+    <span>fonte</span> {fonte}{paginas && <> &middot; p. {paginas}</>}
+  </p>
+
+  {secoes.length > 2 && (
+    <nav class="note-index" aria-label="Seções da apostila">
+      {secoes.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
+    </nav>
+  )}
+
+  <article class="recipe-content study-content study-note">
+    <Content />
+  </article>
+
+  {(anterior || proximo) && (
+    <nav class="note-pager" aria-label="Outras apostilas">
+      {anterior ? (
+        <a href={`${base}estudos/${anterior.slug}/`} class="prev">
+          <span class="eyebrow">anterior</span>
+          {anterior.data.title}
+        </a>
+      ) : <span />}
+      {proximo && (
+        <a href={`${base}estudos/${proximo.slug}/`} class="next">
+          <span class="eyebrow">próxima</span>
+          {proximo.data.title}
+        </a>
+      )}
+    </nav>
+  )}
+</Layout>
+
+<script>
+  // Perguntas de revisão viram cartões: a pergunta aparece, a resposta abre no clique.
+  // Sem JS, a seção continua legível como texto corrido.
+  function montarRevisao() {
+    document.querySelectorAll<HTMLElement>('.study-note').forEach((nota) => {
+      const titulo = nota.querySelector('h2#perguntas-de-revisão, h2#perguntas-de-revisao');
+      if (!titulo || titulo.dataset.pronto) return;
+      titulo.dataset.pronto = '1';
+
+      const cartoes: HTMLDetailsElement[] = [];
+      let el = titulo.nextElementSibling;
+      while (el && el.tagName !== 'H2') {
+        const prox = el.nextElementSibling;
+        const pergunta = el.tagName === 'P' ? el.firstElementChild : null;
+        if (pergunta && pergunta.tagName === 'STRONG' && el.firstChild === pergunta) {
+          const d = document.createElement('details');
+          d.className = 'quiz-card';
+          const s = document.createElement('summary');
+          s.textContent = pergunta.textContent ?? '';
+          pergunta.remove();
+          const resp = document.createElement('div');
+          resp.className = 'quiz-answer';
+          while (el.firstChild) resp.appendChild(el.firstChild);
+          // tira a quebra de linha que sobra no começo da resposta
+          if (resp.firstChild?.nodeType === Node.TEXT_NODE) {
+            resp.firstChild.textContent = resp.firstChild.textContent!.replace(/^\s+/, '');
+          }
+          d.append(s, resp);
+          el.replaceWith(d);
+          cartoes.push(d);
+        }
+        el = prox;
+      }
+      if (!cartoes.length) return;
+
+      const barra = document.createElement('div');
+      barra.className = 'quiz-bar';
+      barra.innerHTML =
+        '<span>Tente responder antes de abrir.</span>' +
+        '<button type="button" data-acao="abrir">mostrar todas</button>' +
+        '<button type="button" data-acao="fechar">esconder todas</button>';
+      barra.addEventListener('click', (ev) => {
+        const b = (ev.target as HTMLElement).closest('button');
+        if (!b) return;
+        const abrir = b.dataset.acao === 'abrir';
+        cartoes.forEach((c) => (c.open = abrir));
+      });
+      titulo.after(barra);
+    });
+  }
+  montarRevisao();
+  document.addEventListener('astro:page-load', montarRevisao);
+</script>
+
+<style>
+  .note-lede { max-width: 65ch; color: var(--ink-soft); }
+  .note-source {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    margin: 0.4rem 0 0;
+  }
+  .note-source span {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--olive);
+    margin-right: 0.3rem;
+  }
+
+  .note-index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.5rem 0 0.5rem;
+    max-width: 800px;
+  }
+  .note-index a {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--ink);
+    padding: 0.35rem 0.7rem;
+    background: var(--surface);
+  }
+  .note-index a:hover { background: var(--ink); color: var(--surface); }
+
+  /* tabelas das apostilas têm texto longo na 1ª coluna: deixa quebrar e rola no celular */
+  .study-note :global(table) { display: block; overflow-x: auto; }
+  .study-note :global(td:first-child) { white-space: normal; min-width: 7rem; }
+  .study-note :global(h2) { scroll-margin-top: 1rem; }
+  .study-note :global(ol) { color: var(--ink-soft); }
+  .study-note :global(li + li) { margin-top: 0.25rem; }
+
+  /* "o que costuma cair na prova" em destaque */
+  .study-note :global(h2#o-que-costuma-cair-na-prova + ul) {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    padding: 1rem 1.2rem 1rem 2.2rem;
+    color: var(--ink);
+  }
+
+  /* cartões de revisão */
+  .study-note :global(.quiz-bar) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.5rem 0 1rem;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+  .study-note :global(.quiz-bar span) { margin-right: auto; }
+  .study-note :global(.quiz-bar button) {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: transparent;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    padding: 0.35rem 0.7rem;
+    cursor: pointer;
+  }
+  .study-note :global(.quiz-bar button:hover) { background: var(--ink); color: var(--surface); }
+
+  .study-note :global(.quiz-card) {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    margin: 0 0 0.6rem;
+  }
+  .study-note :global(.quiz-card summary) {
+    cursor: pointer;
+    padding: 0.8rem 1rem;
+    font-weight: 600;
+    list-style: none;
+    display: flex;
+    gap: 0.6rem;
+  }
+  .study-note :global(.quiz-card summary::-webkit-details-marker) { display: none; }
+  .study-note :global(.quiz-card summary::before) {
+    content: '+';
+    font-family: var(--font-mono);
+    color: var(--accent);
+    flex: none;
+  }
+  .study-note :global(.quiz-card[open] summary::before) { content: '−'; }
+  .study-note :global(.quiz-card[open] summary) { border-bottom: 1px dashed var(--line); }
+  .study-note :global(.quiz-answer) { padding: 0.8rem 1rem 0.9rem 2.1rem; color: var(--ink-soft); }
+
+  .note-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    max-width: 800px;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--ink);
+  }
+  .note-pager a {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 0.9rem 1.1rem;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+  }
+  .note-pager a:hover { border-color: var(--accent); }
+  .note-pager .eyebrow { display: block; margin: 0 0 0.2rem; font-size: 0.68rem; }
+  .note-pager .next { text-align: right; }
+</style>

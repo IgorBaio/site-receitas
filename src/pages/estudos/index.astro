@@ -6,17 +6,21 @@ const base = import.meta.env.BASE_URL ?? '/';
 const estudos = (await getCollection('estudos')).sort(
   (a, b) => b.data.data.valueOf() - a.data.data.valueOf()
 );
+const materiais = (await getCollection('materiais')).sort(
+  (a, b) => a.data.ordem - b.data.ordem || a.data.title.localeCompare(b.data.title, 'pt-BR')
+);
+const nPerguntas = (body: string) => (body.match(/^\*\*\d+\.\s/gm) ?? []).length;
 ---
 
 <Layout
   title="Estudos | Igor Baio Soares"
-  description="Cardápios de treino, listas de compras e cronogramas da formação em Gastronomia."
+  description="Guias de técnica, apostilas de aula e cardápios de treino da formação em Gastronomia."
 >
   <p class="eyebrow">formação em gastronomia</p>
   <h1>Estudos</h1>
   <p style="max-width: 60ch; color: var(--ink-soft);">
-    Cardápios de treino para praticar as técnicas da faculdade, com lista de
-    compras, cronograma e as receitas de cada prato.
+    Material da formação: guias de técnica, apostilas das aulas com perguntas de
+    revisão e cardápios de treino com lista de compras, cronograma e receitas.
   </p>
 
   <p class="eyebrow" style="margin-top: 2rem;">guias de técnica</p>
@@ -29,6 +33,20 @@ const estudos = (await getCollection('estudos')).sort(
         fazer, quando usar e exemplos, com links para as receitas do site.
       </p>
     </a>
+  </div>
+
+  <p class="eyebrow" style="margin-top: 1.5rem;">apostilas de aula</p>
+  <div class="study-list" style="padding-top: 0.5rem; padding-bottom: 0.5rem;">
+    {materiais.map((m) => (
+      <a href={`${base}estudos/${m.slug}/`} class="study-item">
+        <p class="eyebrow">
+          {m.data.tema}
+          {nPerguntas(m.body) > 0 && <> &middot; {nPerguntas(m.body)} perguntas de revisão</>}
+        </p>
+        <h2>{m.data.title}</h2>
+        <p>{m.data.descricao}</p>
+      </a>
+    ))}
   </div>
 
   <p class="eyebrow" style="margin-top: 1.5rem;">cardápios de treino</p>
